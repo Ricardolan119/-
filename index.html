@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考研政治｜红色关键词配对练习</title>
+<style>
+:root{--blue:#2563eb;--pale:#eff6ff;--line:#d8e2f0;--ink:#24324a;--muted:#8190a6;--good:#16834a;--bad:#d33b3b}
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:var(--ink);font-family:Arial,"Microsoft YaHei",sans-serif}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(20px,calc((100% - 1080px)/2))}
+h1{font-size:22px;margin:0 0 7px}header p{margin:0;color:#738199;font-size:13px}
+main{max-width:1080px;margin:24px auto;padding:0 16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select,button{font:inherit}select{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}
+.btn{border:1px solid var(--line);border-radius:9px;background:white;padding:9px 14px;cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.status{margin-left:auto;color:var(--muted);font-size:13px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 20px #1e3a5f08}
+.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}
+.panel h2{font-size:18px;margin:0}.source{font-size:12px;color:var(--muted)}
+.hint{background:#f8fafc;border:1px solid #e8edf5;border-radius:10px;padding:10px 12px;color:#64748b;font-size:13px;margin-bottom:16px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:14px;align-items:center}
+.stem{font-weight:700;line-height:1.6}.stem small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-bottom:3px}
+.options{display:flex;flex-wrap:wrap;gap:7px}
+.opt{min-width:44px;max-width:100%;border:1px solid var(--line);background:#fbfcfe;border-radius:10px;padding:8px 11px;cursor:pointer;color:#53647c;text-align:left;line-height:1.45}
+.opt b{display:inline-block;color:#47617f;margin-right:6px}.opt.selected{background:#eaf2ff;border:1.5px solid #8bb6ff;color:#174ea6}
+.opt.correct{border-color:var(--good);background:#eaf8ef;color:#126b3b}.opt.wrong{border-color:var(--bad);background:#fff0f0;color:#a32424}
+.result{font-size:12px;margin-top:7px;color:var(--muted)}.result.ok{color:var(--good)}.result.no{color:var(--bad)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.score{font-weight:700}.empty{padding:40px;text-align:center;color:var(--muted)}
+@media(max-width:700px){.item{grid-template-columns:1fr;gap:10px}.status{width:100%;margin:0}.panel{padding:14px}.opt{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>考研政治｜红色关键词配对练习</h1><p>根据讲义框架练习“红色关键字 ↔ 下划线内容”的对应关系</p></header>
+<main>
+<div class="toolbar">
+<select id="groupSelect" aria-label="选择框架"></select>
+<button class="btn" id="shuffle">打乱选项</button>
+<button class="btn" id="reset">重做本框架</button>
+<button class="btn primary" id="check">提交并核对</button>
+<span class="status" id="progress"></span>
+</div>
+<section class="panel">
+<div class="panel-head"><h2 id="groupTitle"></h2><span class="source" id="source"></span></div>
+<div class="hint">作答方式：每道题选择一个字母选项。选项顺序会打乱；提交后显示正确答案。不同框架分开练习。</div>
+<div id="questions"></div>
+<div class="footer"><span class="score" id="score">尚未提交</span><button class="btn primary" id="checkBottom">提交并核对</button></div>
+</section>
+</main>
+<script src="questions.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let current=0, answers={}, submitted=false, order=[];
+const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function init(){QUIZ_GROUPS.forEach((g,i)=>{let o=document.createElement("option");o.value=i;o.textContent=g.title;$("#groupSelect").append(o)});render()}
+function group(){return QUIZ_GROUPS[current]}
+function render(){
+ const g=group(); $("#groupTitle").textContent=g.title;$("#source").textContent=g.source;
+ order=order.length?order:shuffle(g.items.map((_,i)=>i));
+ $("#questions").innerHTML="";
+ g.items.forEach((it,i)=>{
+  const row=document.createElement("div");row.className="item";
+  const stem=document.createElement("div");stem.className="stem";stem.innerHTML=`<small>${String(i+1).padStart(2,"0")}　红色关键词</small>${escapeHtml(it[0])}`;
+  const right=document.createElement("div");
+  const opts=document.createElement("div");opts.className="options";
+  order.forEach((idx,j)=>{
+   const b=document.createElement("button");b.className="opt";b.type="button";
+   b.innerHTML=`<b>${letters[j]}</b>${escapeHtml(g.items[idx][1])}`;
+   if(answers[i]===idx)b.classList.add("selected");
+   if(submitted&&idx===i)b.classList.add("correct");
+   if(submitted&&answers[i]===idx&&idx!==i)b.classList.add("wrong");
+   b.addEventListener("click",()=>{if(submitted)return;answers[i]=idx;render()});
+   opts.appendChild(b);
+  });
+  right.appendChild(opts);
+  const res=document.createElement("div");res.className="result";
+  if(submitted){if(answers[i]===i){res.className+=" ok";res.textContent="回答正确"}else{res.className+=" no";res.textContent=`正确答案：${g.items[i][1]}`}}
+  else res.textContent=answers[i]===undefined?"请选择一个选项":"已选择："+letters[order.indexOf(answers[i])];
+  right.appendChild(res);row.append(stem,right);$("#questions").appendChild(row);
+ });
+ updateProgress();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function updateProgress(){let n=Object.keys(answers).length;$("#progress").textContent=`已作答 ${n}/${group().items.length}`;if(!submitted)$("#score").textContent="尚未提交"}
+function check(){submitted=true;let total=group().items.filter((_,i)=>answers[i]===i).length;render();$("#score").textContent=`本框架得分：${total} / ${group().items.length}`}
+function reset(){answers={};submitted=false;order=shuffle(group().items.map((_,i)=>i));render()}
+$("#groupSelect").addEventListener("change",e=>{current=+e.target.value;answers={};submitted=false;order=shuffle(group().items.map((_,i)=>i));render()});
+$("#shuffle").onclick=()=>{order=shuffle(group().items.map((_,i)=>i));answers={};submitted=false;render()};
+$("#reset").onclick=reset;$("#check").onclick=check;$("#checkBottom").onclick=check;
+init();
+</script>
+</body></html>
