@@ -111,7 +111,7 @@ function render() {
     title.textContent = group.title;
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.textContent = `讲义第${group.page}页`;
+    tag.textContent = group.page === '新增' ? '新增内容' : `讲义第${group.page}页`;
     head.append(title, tag);
     card.append(head);
 
